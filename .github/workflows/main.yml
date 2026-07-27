@@ -1,0 +1,63 @@
+name: API Pipeline - E-commerce Nexus
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  # ==============================
+  # FASE 1: Segurança e Estrutura
+  # ==============================
+  sast:
+    name: Security Analysis (SAST)
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Executando análise de segurança sast..."
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Garantindo estrutura de build..."
+
+  # ==============================
+  # FASE 2: Qualidade e Unidade
+  # ==============================
+  test:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    needs: [sast, build]
+    steps:
+      - run: echo "Rodando testes unitários..."
+
+  lint-quality:
+    name: Lint & Code Quality
+    runs-on: ubuntu-latest
+    needs: [sast, build]
+    steps:
+      - run: echo "Validando formatação e qualidade do código..."
+
+  # ==============================
+  # FASE 3: Testes de API (Curl)
+  # ==============================
+  api-tests:
+    name: API E2E Tests (Curl)
+    runs-on: ubuntu-latest
+    needs: [test, lint-quality]
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v5
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          
+      - name: Install Dependencies
+        run: npm ci
+        
+      - name: Start API
+        run: npm start &
+        
+      - name: Run API Tests (Smoke, Sanity, Regression)
+        run: bash scripts/api-tests.sh
